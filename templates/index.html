@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plaka Tanıma</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: #f5f0e8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        h1 {
+            color: #3a3a3a;
+            font-size: 1.4rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            letter-spacing: 0.05em;
+        }
+
+        .kamera-cerceve {
+            width: 75vw;
+            aspect-ratio: 4/3;
+            border: 2px solid #c8b89a;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #1a1a1a;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        .kamera-cerceve img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .durum-bar {
+            margin-top: 12px;
+            width: 75vw;
+            padding: 12px 20px;
+            background: #ede8de;
+            border: 1px solid #c8b89a;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .durum-nokta {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #aaa;
+            flex-shrink: 0;
+            transition: background 0.3s;
+        }
+
+        .durum-nokta.araniyor  { background: #aaa; }
+        .durum-nokta.okunuyor  { background: #f0a500; animation: pulse 1s infinite; }
+        .durum-nokta.dogrulandi { background: #4caf50; }
+        .durum-nokta.basarisiz { background: #e53935; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.3; }
+        }
+
+        .durum-metin {
+            color: #3a3a3a;
+            font-size: 0.95rem;
+        }
+
+        /* Plaka gösterimi */
+        .plaka-kutusu {
+            margin-top: 12px;
+            width: 75vw;
+            padding: 16px 24px;
+            background: #fff;
+            border: 2px solid #4caf50;
+            border-radius: 8px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            box-shadow: 0 2px 12px rgba(76,175,80,0.15);
+        }
+
+        .plaka-kutusu.goruniyor {
+            display: flex;
+        }
+
+        .plaka-etiket {
+            color: #777;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .plaka-metin {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            color: #2a2a2a;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>Plaka Tanıma Sistemi</h1>
+
+    <div class="kamera-cerceve">
+        <img src="/video_feed" alt="Kamera">
+    </div>
+
+    <div class="durum-bar">
+        <div class="durum-nokta" id="nokta"></div>
+        <span class="durum-metin" id="durum">Bağlanıyor...</span>
+    </div>
+
+    <div class="plaka-kutusu" id="plakaKutusu">
+        <span class="plaka-etiket">Tespit Edilen Plaka</span>
+        <span class="plaka-metin" id="plakaMetin">—</span>
+    </div>
+
+    <script>
+        let plakaZamanlayici = null;
+
+        function durumGuncelle() {
+            fetch('/durum')
+                .then(r => r.json())
+                .then(data => {
+                    const nokta = document.getElementById('nokta');
+                    const durum = document.getElementById('durum');
+                    const kutu  = document.getElementById('plakaKutusu');
+                    const metin = document.getElementById('plakaMetin');
+
+                    nokta.className = 'durum-nokta ' + data.sinif;
+                    durum.textContent = data.mesaj;
+
+                    if (data.plaka) {
+                        metin.textContent = data.plaka;
+                        kutu.classList.add('goruniyor');
+
+                        // Önceki zamanlayıcıyı iptal et
+                        if (plakaZamanlayici) clearTimeout(plakaZamanlayici);
+
+                        // 5 saniye sonra gizle
+                        plakaZamanlayici = setTimeout(() => {
+                            kutu.classList.remove('goruniyor');
+                        }, 5000);
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('durum').textContent = 'Bağlantı kesildi.';
+                });
+        }
+
+        setInterval(durumGuncelle, 500);
+    </script>
+</body>
+</html>
