@@ -1,70 +1,58 @@
-# Plaka Tanima (License Plate Recognition)
+# Plaka Tanıma (License Plate Recognition)
 
-A real-time Turkish license plate recognition system built with Flask, OpenCV, and EasyOCR. It captures a live camera feed, detects license plates using a two-stage (plate area -> character area) computer vision pipeline, tracks the detected plate across frames, and reads the plate text with OCR. Results are streamed to a simple web UI as an MJPEG video feed with a live status indicator.
+**English** · [Türkçe](README.tr.md)
+
+A real-time Turkish license plate recognition system built with Flask, OpenCV and EasyOCR. It reads a live camera, finds the plate in two steps (plate area, then character area), tracks it across frames and reads the text with OCR. It was built to run on a Raspberry Pi. The result shows up on a simple web page with live video and a status indicator.
+
+![A made-up plate on a drawn car, with the plate and its characters framed](docs/detect.png)
 
 ## Features
 
-- Live camera capture with a dedicated reader thread
-- Two-stage plate detection: outer plate bounding box, then an isolated character region for higher OCR accuracy
-- Lightweight object tracking (MOSSE/KCF) to avoid re-running detection on every frame
-- OCR via EasyOCR with a Turkish plate format validator (`^\d{2}[A-Z]{1,3}\d{2,4}$`)
-- MJPEG video stream and a JSON status endpoint, rendered in a minimal browser UI
-- Optional CPU core affinity pinning to separate camera, detection, and OCR workloads
+- Live camera capture in its own thread
+- Two-step detection: the outer plate box first, then an isolated character area that OCR reads more accurately
+- Light object tracking (MOSSE/KCF), so detection does not run on every frame
+- EasyOCR with a check for the Turkish plate format (`^\d{2}[A-Z]{1,3}\d{2,4}$`)
+- MJPEG video stream and a JSON status endpoint in the browser
+- Optional CPU core pinning (Linux only) to keep camera, detection and OCR on separate cores
 
-## Requirements
+## Setup
 
-- Python 3.10+
-- A connected camera (webcam or USB camera)
-- The following Python packages (no lock file is currently provided in this repo):
-  - `opencv-python` (or `opencv-contrib-python` for extra tracker support)
-  - `easyocr`
-  - `torch`
-  - `flask`
-  - `numpy`
-
-Install them, for example:
+You need Python 3.10+ and a connected camera.
 
 ```bash
-pip install opencv-python easyocr torch flask numpy
+git clone https://github.com/erol-celik/plaka.git
+cd plaka
+python -m venv .venv
+.venv\Scripts\activate        # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
 ```
-
-> Note: this repository does not yet include a `requirements.txt` or `pyproject.toml`. Consider adding one to pin exact versions.
 
 ## Usage
 
-1. Make sure a camera is connected and its index matches `KAMERA_INDEX` in `config.py` (default `0`).
-2. Start the application:
+1. Make sure the camera number matches `KAMERA_INDEX` in `config.py` (default `0`).
+2. Start the app:
 
    ```bash
    python app.py
    ```
 
-3. Open a browser at `http://localhost:5000` (or the host/port configured in `config.py`).
-4. The page shows the live camera feed with detection overlays, a status indicator, and the last recognized plate.
+3. Open `http://localhost:5000` (host and port are set in `config.py`).
 
 ## Configuration
 
-All tunable parameters live in `config.py`, including:
+Everything is in `config.py`: camera (index, resolution, FPS), CPU cores, OCR frequency and confidence threshold, plate detection thresholds, tracker loss threshold, Flask host and port, box colours.
 
-- Camera settings (index, resolution, FPS)
-- CPU core affinity assignments
-- OCR frequency and confidence threshold
-- Plate detection thresholds (size, aspect ratio, area, brightness, solidity)
-- Tracker loss threshold
-- Flask host/port
-- Overlay box colors
-
-## Project Structure
+## Project structure
 
 ```
-app.py        # Flask app, video streaming, and the detection/OCR worker threads
-camera.py     # Camera capture thread
-detector.py   # Plate detection, perspective correction, character isolation, tracking
-ocr.py        # OCR preprocessing and text recognition/validation
-config.py     # All configuration constants
-templates/    # Web UI (index.html)
+app.py        # Flask app, video stream, detection and OCR threads
+camera.py     # Camera thread
+detector.py   # Plate detection, perspective correction, character area, tracking
+ocr.py        # OCR preprocessing, reading and validation
+config.py     # All settings
+templates/    # Web page (index.html)
 ```
 
 ## License
 
-No license file is currently included in this repository. Until a license is added, all rights are reserved by the author and the code should not be reused or redistributed without permission. Consider adding a `LICENSE` file (e.g. MIT, Apache-2.0) if you intend to share or open-source this project.
+All rights reserved.

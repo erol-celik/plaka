@@ -1,70 +1,58 @@
-# Plaka Tanima
+# Plaka Tanıma
 
-Flask, OpenCV ve EasyOCR kullanan gercek zamanli bir Turk plakasi tanima sistemi. Canli kamera goruntusunu alir, iki asamali (plaka alani -> karakter alani) bir goruntu isleme hattiyla plakayi tespit eder, tespit edilen plakayi kareler arasinda takip eder ve OCR ile plaka metnini okur. Sonuclar, canli durum gostergesiyle birlikte MJPEG video akisi olarak basit bir web arayuzune iletilir.
+[English](README.md) · **Türkçe**
 
-## Ozellikler
+Flask, OpenCV ve EasyOCR kullanan gerçek zamanlı bir Türk plakası tanıma sistemi. Canlı kamera görüntüsünü alır, plakayı iki aşamada (plaka alanı, ardından karakter alanı) bulur, kareler arasında takip eder ve metnini OCR ile okur. Raspberry Pi üzerinde çalışması için yazıldı. Sonuç, basit bir web sayfasında canlı video ve durum göstergesiyle görünür.
 
-- Ayri bir okuma thread'i ile canli kamera yakalama
-- Iki asamali plaka tespiti: once plakanin dis sinirlayici kutusu, ardindan daha yuksek OCR dogrulugu icin izole edilmis karakter bolgesi
-- Her karede yeniden tespit yapmamak icin hafif nesne takibi (MOSSE/KCF)
-- Turkce plaka format dogrulayicisi (`^\d{2}[A-Z]{1,3}\d{2,4}$`) ile EasyOCR tabanli metin okuma
-- Minimal bir tarayici arayuzunde gosterilen MJPEG video akisi ve JSON durum ucnoktasi
-- Kamera, tespit ve OCR is yuklerini ayirmak icin istege bagli CPU cekirdek (affinity) sabitlemesi
+![Çizim bir araçta uydurma plaka: bulunan plaka ve karakter alanı çerçevelenmiş](docs/detect.png)
 
-## Gereksinimler
+## Özellikler
 
-- Python 3.10+
-- Bagli bir kamera (webcam veya USB kamera)
-- Asagidaki Python paketleri (bu depoda su an icin bir kilit dosyasi bulunmuyor):
-  - `opencv-python` (ek tracker destegi icin `opencv-contrib-python`)
-  - `easyocr`
-  - `torch`
-  - `flask`
-  - `numpy`
+- Ayrı bir thread ile canlı kamera okuma
+- İki aşamalı tespit: önce plakanın dış çerçevesi, sonra OCR'ın daha doğru okuması için ayrılmış karakter alanı
+- Her karede yeniden arama yapmamak için hafif nesne takibi (MOSSE/KCF)
+- EasyOCR ile okuma ve Türk plaka formatı denetimi (`^\d{2}[A-Z]{1,3}\d{2,4}$`)
+- Tarayıcıda MJPEG video akışı ve JSON durum uç noktası
+- İsteğe bağlı CPU çekirdeği sabitleme (yalnız Linux): kamera, tespit ve OCR ayrı çekirdeklerde çalışabilir
 
-Ornek kurulum:
+## Kurulum
+
+Python 3.10+ ve bağlı bir kamera gerekir.
 
 ```bash
-pip install opencv-python easyocr torch flask numpy
+git clone https://github.com/erol-celik/plaka.git
+cd plaka
+python -m venv .venv
+.venv\Scripts\activate        # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-> Not: bu depoda henuz bir `requirements.txt` veya `pyproject.toml` dosyasi bulunmamaktadir. Surumleri sabitlemek icin birinin eklenmesi onerilir.
+## Kullanım
 
-## Kullanim
-
-1. Bir kameranin bagli oldugundan ve indeksinin `config.py` icindeki `KAMERA_INDEX` degeriyle (varsayilan `0`) eslesdiginden emin olun.
-2. Uygulamayi baslatin:
+1. Kamera numarasının `config.py` içindeki `KAMERA_INDEX` değeriyle (varsayılan `0`) eşleştiğinden emin ol.
+2. Uygulamayı başlat:
 
    ```bash
    python app.py
    ```
 
-3. Tarayicida `http://localhost:5000` adresini (veya `config.py` icinde tanimlanan host/port) acin.
-4. Sayfada tespit kutulariyla birlikte canli kamera goruntusu, bir durum gostergesi ve en son okunan plaka gorunur.
+3. Tarayıcıda `http://localhost:5000` adresini aç (adres ve port `config.py` içinde değişir).
 
-## Yapilandirma
+## Ayarlar
 
-Tum ayarlanabilir parametreler `config.py` dosyasinda yer alir:
+Hepsi `config.py` dosyasında: kamera (numara, çözünürlük, FPS), CPU çekirdekleri, OCR sıklığı ve güven eşiği, plaka tespit eşikleri, takip kaybı eşiği, Flask adresi ve portu, çerçeve renkleri.
 
-- Kamera ayarlari (indeks, cozunurluk, FPS)
-- CPU cekirdek atamalari
-- OCR sikligi ve guven esigi
-- Plaka tespit esikleri (boyut, en-boy orani, alan, parlaklik, solidity)
-- Tracker kayip esigi
-- Flask host/port
-- Kutu cizim renkleri
-
-## Proje Yapisi
+## Proje yapısı
 
 ```
-app.py        # Flask uygulamasi, video akisi ve tespit/OCR worker thread'leri
-camera.py     # Kamera yakalama thread'i
-detector.py   # Plaka tespiti, perspektif duzeltme, karakter izolasyonu, takip
-ocr.py        # OCR on isleme ve metin tanima/dogrulama
-config.py     # Tum yapilandirma sabitleri
-templates/    # Web arayuzu (index.html)
+app.py        # Flask uygulaması, video akışı, tespit ve OCR thread'leri
+camera.py     # Kamera thread'i
+detector.py   # Plaka tespiti, perspektif düzeltme, karakter alanı, takip
+ocr.py        # OCR ön işleme, okuma ve doğrulama
+config.py     # Bütün ayarlar
+templates/    # Web sayfası (index.html)
 ```
 
 ## Lisans
 
-Bu depoda su an bir lisans dosyasi bulunmamaktadir. Bir lisans eklenene kadar tum haklar yazara aittir; kod izin alinmadan kullanilmamali veya dagitilmamalidir. Projeyi paylasmayi veya acik kaynak yapmayi dusunuyorsaniz bir `LICENSE` dosyasi (orn. MIT, Apache-2.0) eklemeniz onerilir.
+Tüm hakları saklıdır.
