@@ -40,7 +40,7 @@ pip install -r requirements.txt
 
 ## Configuration
 
-Everything is in `config.py`: camera (index, resolution, FPS), CPU cores, OCR frequency and confidence threshold, plate detection thresholds, tracker loss threshold, Flask host and port, box colours.
+Everything is in `config.py`: camera (index, resolution, FPS), CPU cores, OCR frequency and confidence threshold, plate detection thresholds, tracker loss threshold, Flask host and port, box colors.
 
 ## Project structure
 
